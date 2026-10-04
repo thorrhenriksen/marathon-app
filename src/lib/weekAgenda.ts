@@ -5,6 +5,7 @@
 
 import type { PaceZones, Session, WeekMeta } from '../types'
 import { estimateSessionDurationMinutes } from './paceZones'
+import { racePaceFor } from './raceWeek'
 
 /** The plan week containing `today`: the latest week starting on or before
  *  today, falling back to the first week before the plan starts. */
@@ -36,6 +37,7 @@ export function swipeDirection(dx: number, dy: number): -1 | 0 | 1 {
 export function sessionEstimatedMinutes(session: Session, zones: PaceZones): number {
   if (session.type === 'rest') return 0
   if (session.type === 'strength') return session.estimatedMinutes ?? 0
+  if (session.type === 'race') return (racePaceFor(session, zones) * session.plannedDistanceKm) / 60
   return estimateSessionDurationMinutes(session.plannedDistanceKm, zones)
 }
 

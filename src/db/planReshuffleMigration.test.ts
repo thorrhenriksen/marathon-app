@@ -162,6 +162,23 @@ describe('plan reshuffle migration (calf-injury slide)', () => {
     expect(runOn('2026-10-18')).toMatchObject({ plannedDistanceKm: 7 })
   })
 
+  it('upgrades a v2 install to the race-shaped week 12, once', async () => {
+    store.settings.set('settings', { ...store.settings.get('settings')!, runPlanVersion: 2 })
+    store.weeks.set(12, week(12, '2026-11-09', { phase: 2, isCutback: true, targetVolumeKm: 24 }))
+    store.sessions.set('w12-sun', session('w12-sun', 12, '2026-11-15', { type: 'long', plannedDistanceKm: 9 }))
+    store.sessions.set('w12-sat', session('w12-sat', 12, '2026-11-14', { plannedDistanceKm: 5 }))
+    await runPlanReshuffleMigration(TODAY)
+    expect(store.sessions.has('w12-sun')).toBe(false)
+    expect(runOn('2026-11-15')).toMatchObject({ type: 'race', plannedDistanceKm: 10, raceName: '10K race' })
+    expect(runOn('2026-11-14')).toMatchObject({ type: 'rest', plannedDistanceKm: 2 })
+    expect(store.weeks.get(12)!.targetVolumeKm).toBe(22)
+    // v2 weeks outside the v3 step are not regenerated again.
+    expect(store.sessions.get('w7-tue')!.plannedDistanceKm).toBe(5)
+    const snapshot = JSON.stringify([...store.sessions.values()])
+    await runPlanReshuffleMigration(TODAY)
+    expect(JSON.stringify([...store.sessions.values()])).toBe(snapshot)
+  })
+
   it('does nothing on a fresh install already on the latest plan', async () => {
     store.settings.set('settings', { ...store.settings.get('settings')!, runPlanVersion: RUN_PLAN_VERSION })
     const snapshot = JSON.stringify([...store.sessions.values()])

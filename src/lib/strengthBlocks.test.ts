@@ -115,7 +115,6 @@ describe('scheduling rules (synthetic weeks)', () => {
     week: 12,
     weekStart: '2026-11-09',
     isCutback: false,
-    isGateRaceWeek: false,
     runs: [],
   }
 
@@ -140,19 +139,37 @@ describe('scheduling rules (synthetic weeks)', () => {
     expect(a.exercises.some((e) => e.isPlyo)).toBe(false)
   })
 
-  it('skips session A in a gate-race week when it lands within 48 h of the race', () => {
+  it('drops any strength session within 48 h before a race', () => {
     const plan = planStrengthWeek({
       ...base,
       week: 23,
-      isGateRaceWeek: true,
       runs: [
-        { week: 23, date: '2026-11-11', type: 'race', plannedDistanceKm: 10 },
-        { week: 23, date: '2026-11-13', type: 'easy', plannedDistanceKm: 6 },
+        { week: 23, date: '2026-01-28', type: 'race', plannedDistanceKm: 10 },
+        { week: 23, date: '2026-01-30', type: 'easy', plannedDistanceKm: 6 },
       ],
+      weekStart: '2026-01-26',
     })
-    // Monday and Wednesday both sit within 48 h of Wednesday's race → A dropped.
-    expect(plan.some((p) => p.variant === 'A')).toBe(false)
-    expect(plan.some((p) => p.variant === 'B')).toBe(true)
+    // Monday and Wednesday both sit within 48 h of Wednesday's race → both dropped.
+    expect(plan).toHaveLength(0)
+  })
+
+  it('keeps Monday/Wednesday strength in a Sunday-race week', () => {
+    const plan = planStrengthWeek({
+      ...base,
+      runs: [{ week: 12, date: '2026-11-15', type: 'race', plannedDistanceKm: 10 }],
+    })
+    expect(plan.map((p) => [p.variant, p.dayOffset])).toEqual([
+      ['A', 0],
+      ['B', 2],
+    ])
+  })
+
+  it('drops only the session that falls within 48 h of a Friday race', () => {
+    const plan = planStrengthWeek({
+      ...base,
+      runs: [{ week: 12, date: '2026-11-13', type: 'race', plannedDistanceKm: 10 }],
+    })
+    expect(plan.map((p) => p.dayOffset)).toEqual([0])
   })
 
   it('hasKeySessionWithin48h ignores easy runs and sessions before the date', () => {

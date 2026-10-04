@@ -13,7 +13,9 @@ import {
   type CriterionStatus,
   type GapLevel,
   type GoalEngineState,
+  type RaceCheckpoint,
 } from '../lib/goalEngine'
+import RaceFlag from './RaceFlag'
 import { useGoalEngine } from '../lib/useGoalEngine'
 import type { FitnessTest, Goal } from '../types'
 import DurationInput from './DurationInput'
@@ -325,8 +327,53 @@ function StatusDot({ status }: { status: CriterionStatus }) {
   )
 }
 
+const CHECKPOINT_STATUS: Record<RaceCheckpoint['status'], { label: string; className: string }> = {
+  upcoming: { label: 'Upcoming', className: 'bg-surface-inset text-ink-faint' },
+  'on-track': { label: 'On track for A', className: 'bg-accent/20 text-accent' },
+  below: { label: 'Data point logged', className: 'bg-info/20 text-info' },
+  'not-logged': { label: 'No result logged', className: 'bg-surface-inset text-ink-faint' },
+}
+
+function CheckpointItem({ cp }: { cp: RaceCheckpoint }) {
+  const status = CHECKPOINT_STATUS[cp.status]
+  return (
+    <li className="flex gap-3">
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-danger/15 text-[8px] font-bold text-danger">
+        CP
+      </span>
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="flex items-center gap-1.5 font-medium text-ink">
+          <RaceFlag className="h-3.5 w-3.5 text-danger" />
+          {cp.name} · {formatDisplayDate(cp.date)}
+        </p>
+        <p className="text-xs text-ink-muted">
+          Early checkpoint, not a gate.{' '}
+          <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${status.className}`}>{status.label}</span>
+        </p>
+        <div className="mt-1.5 grid grid-cols-2 gap-2 rounded-xl bg-surface-inset p-2 text-xs">
+          <div>
+            <p className="text-ink-faint">On track for A goal</p>
+            <p className="font-medium text-ink">{formatDuration(cp.onTrackSeconds)}</p>
+          </div>
+          <div>
+            <p className="text-ink-faint">{cp.result ? 'You ran' : 'Current fitness predicts'}</p>
+            <p className="font-medium text-ink">
+              {cp.result
+                ? `${formatDuration(cp.result.durationSeconds)} (${cp.result.distanceKm} km)`
+                : `~${formatDuration(cp.predictedSeconds)}`}
+            </p>
+          </div>
+        </div>
+        {cp.result && (
+          <p className="mt-1 text-[11px] text-ink-faint">Race results update current fitness directly.</p>
+        )}
+      </div>
+    </li>
+  )
+}
+
 function GatesCard({ engine }: { engine: GoalEngineState }) {
-  const { gateStatus } = engine
+  const { gateStatus, checkpoints } = engine
   return (
     <section className={card}>
       <h2 className="mb-1 text-sm font-medium uppercase tracking-wide text-ink-faint">Earn the faster target</h2>
@@ -334,6 +381,9 @@ function GatesCard({ engine }: { engine: GoalEngineState }) {
         Pass every gate and A-goal pace unlocks for marathon-pace sessions and race day.
       </p>
       <ul className="flex flex-col gap-3">
+        {checkpoints.map((cp) => (
+          <CheckpointItem key={cp.sessionId} cp={cp} />
+        ))}
         {gateStatus.gates.map((g) => (
           <li key={g.id} className="flex gap-3">
             <StatusDot status={g.status} />

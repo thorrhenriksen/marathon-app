@@ -111,7 +111,8 @@ export default function LogRunForm({
           distanceKm: distance,
           durationSeconds,
           paceSecPerKm: pace,
-          type,
+          // A run logged against a planned race is a race result.
+          type: session?.type === 'race' ? 'race' : type,
           effort,
           note: note.trim() || undefined,
           linkedSessionId: session?.id,

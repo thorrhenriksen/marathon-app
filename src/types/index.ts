@@ -84,6 +84,9 @@ export interface Session {
   originalDate?: string
   /** Set once a Run has been logged against this session. */
   linkedRunId?: string
+  /** Race sessions only: the race's name (e.g. "10K race"). A run logged
+   *  against a race session is a race result (uncapped fitness evidence). */
+  raceName?: string
   /** ISO datetime — set alongside status: 'completed' for strength sessions. */
   completedAt?: string
   /** Strength sessions only, below. */
@@ -329,4 +332,6 @@ export interface PaceZones {
   raceDayPaceSecPerKm: number
   /** Current-fitness half-marathon equivalent pace (tune-up race guidance). */
   halfMarathonPaceSecPerKm: number
+  /** Current fitness, for race-pace guidance at any shorter race distance. */
+  currentVdot?: number
 }

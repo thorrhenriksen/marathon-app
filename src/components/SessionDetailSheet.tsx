@@ -27,6 +27,8 @@ import SessionFormatToggle from './SessionFormatToggle'
 import { DEFAULT_SESSION_FORMAT, SESSION_FORMAT_LABELS } from '../lib/guidedPlan'
 import { effectiveStrengthExercises, exerciseDose, strengthSessionLabel } from '../lib/strengthBlocks'
 import { SESSION_TYPE_LABELS, paceGuidanceFor, racePaceFor } from './SessionCard'
+import RaceFlag from './RaceFlag'
+import { raceTitle } from '../lib/raceWeek'
 import { useGoalEngine } from '../lib/useGoalEngine'
 import { computeTrainingZones, resolveGoals, marathonVdot, PROVISIONAL_MARATHON_SECONDS } from '../lib/goalEngine'
 
@@ -207,7 +209,14 @@ export default function SessionDetailSheet({ session, onClose }: SessionDetailSh
         <div className="flex flex-col gap-5">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs uppercase tracking-wide text-ink-faint">{SESSION_TYPE_LABELS[session.type]}</p>
+              {session.type === 'race' ? (
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-danger">
+                  <RaceFlag className="h-3.5 w-3.5" />
+                  {raceTitle(session)}
+                </p>
+              ) : (
+                <p className="text-xs uppercase tracking-wide text-ink-faint">{SESSION_TYPE_LABELS[session.type]}</p>
+              )}
               {session.type === 'strength' && canAct && (
                 progressFormat ? (
                   <span className="text-xs text-ink-faint">{SESSION_FORMAT_LABELS[progressFormat]} · in progress</span>

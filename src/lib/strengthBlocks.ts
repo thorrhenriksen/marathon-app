@@ -6,8 +6,9 @@
 //
 // Scheduling rules:
 //   • Session A never lands within 48 h before the Sunday long run, an
-//     MP/tempo session, or a gate race — swap A↔B, else drop the plyos.
-//   • Gate-race weeks skip session A if it would land within 48 h of the race.
+//     MP/tempo session, or a race — swap A↔B, else drop the plyos.
+//   • No strength session lands within 48 h before any race: one that still
+//     would after the swap is dropped.
 //   • Cutback running weeks take one set off everything.
 //   • The Monday after a ≥26 km long run is mobility-only (kept from the
 //     original A/B scheduler).
@@ -241,7 +242,6 @@ export interface StrengthWeekContext {
   week: number
   weekStart: string
   isCutback: boolean
-  isGateRaceWeek: boolean
   /** Running sessions in this week and the first days of the next one. */
   runs: PlannedRunDay[]
   /** Distance of the previous week's Sunday long/race run, if any. */
@@ -348,12 +348,11 @@ export function planStrengthWeek(ctx: StrengthWeekContext): PlannedStrength[] {
       dropPlyos = true
     }
   }
-  const aDate = addDays(ctx.weekStart, aOffset)
-  const skipA = ctx.isGateRaceWeek && raceWithin48h(aDate, ctx.runs)
+  const clearOfRace = (offset: number) => !raceWithin48h(addDays(ctx.weekStart, offset), ctx.runs)
 
   const out: PlannedStrength[] = []
-  if (!skipA) out.push(makeSession(ctx, block, 'A', aOffset, adjust, { dropPlyos }))
-  out.push(makeSession(ctx, block, 'B', bOffset, adjust))
+  if (clearOfRace(aOffset)) out.push(makeSession(ctx, block, 'A', aOffset, adjust, { dropPlyos }))
+  if (clearOfRace(bOffset)) out.push(makeSession(ctx, block, 'B', bOffset, adjust))
 
   // Kept from the original scheduler: after a ≥26 km long run, Monday's
   // session is mobility-only. It stays 'planned' — 'downgraded-to-mobility'

@@ -5,7 +5,7 @@
 // gates are passed.
 
 import { addDays } from './dates'
-import { computeCurrentFitness, type CurrentFitness } from './fitness'
+import { computeCurrentFitness, isRaceResult, type CurrentFitness } from './fitness'
 import {
   equivalentTimeSeconds,
   trainingPacesForVdot,
@@ -110,9 +110,13 @@ interface RaceResult {
   durationSeconds: number
 }
 
-function raceResults(runs: Run[], tests: FitnessTest[]): RaceResult[] {
+function raceSessionIdsOf(sessions: Session[]): Set<string> {
+  return new Set(sessions.filter((s) => s.type === 'race').map((s) => s.id))
+}
+
+function raceResults(runs: Run[], tests: FitnessTest[], raceSessionIds: ReadonlySet<string>): RaceResult[] {
   return [
-    ...runs.filter((r) => r.type === 'race').map((r) => ({ date: r.date, distanceKm: r.distanceKm, durationSeconds: r.durationSeconds })),
+    ...runs.filter((r) => isRaceResult(r, raceSessionIds)).map((r) => ({ date: r.date, distanceKm: r.distanceKm, durationSeconds: r.durationSeconds })),
     ...tests.map((t) => ({ date: t.date, distanceKm: t.distanceKm, durationSeconds: t.durationSeconds })),
   ]
 }
@@ -195,7 +199,7 @@ export interface GateInputs {
 }
 
 export function evaluateGates({ aSeconds, weeks, sessions, runs, tests, today }: GateInputs): GateStatus {
-  const results = raceResults(runs, tests)
+  const results = raceResults(runs, tests, raceSessionIdsOf(sessions))
   const gates: RaceGate[] = [
     evaluateRaceGate('gate-10k', '10K race or time trial', GATE_10K_WEEKS, [9.8, 10.4], tenKGateTarget(aSeconds), results, weeks, today),
     evaluateRaceGate('gate-half', 'Half marathon', GATE_HALF_WEEKS, [20.9, 21.5], halfGateTarget(aSeconds), results, weeks, today),
@@ -230,6 +234,62 @@ export function evaluateGates({ aSeconds, weeks, sessions, runs, tests, today }:
   return { gates, criteria, unlocked }
 }
 
+// --- Checkpoints -------------------------------------------------------------
+
+/** A planned race before the gates: an early data point, never a gate. */
+export interface RaceCheckpoint {
+  sessionId: string
+  name: string
+  date: string
+  distanceKm: number
+  /** The A goal's VDOT-equivalent time at this distance (on track for A). */
+  onTrackSeconds: number
+  /** Current fitness's equivalent time at this distance. */
+  predictedSeconds: number
+  status: 'upcoming' | 'on-track' | 'below' | 'not-logged'
+  result?: RaceResult
+}
+
+export function evaluateCheckpoints(input: {
+  aSeconds: number
+  currentVdot: number
+  weeks: WeekMeta[]
+  sessions: Session[]
+  runs: Run[]
+  today: string
+}): RaceCheckpoint[] {
+  const gateStart = weekRange(input.weeks, GATE_10K_WEEKS)?.start
+  const aVdot = marathonVdot(input.aSeconds)
+  return input.sessions
+    .filter((s) => s.type === 'race' && s.plannedDistanceKm < 30 && (!gateStart || s.date < gateStart))
+    .sort((a, b) => (a.date < b.date ? -1 : 1))
+    .map((s) => {
+      const meters = s.plannedDistanceKm * 1000
+      const run =
+        (s.linkedRunId ? input.runs.find((r) => r.id === s.linkedRunId) : undefined) ??
+        input.runs.find((r) => r.linkedSessionId === s.id)
+      const onTrackSeconds = Math.round(equivalentTimeSeconds(aVdot, meters))
+      const base = {
+        sessionId: s.id,
+        name: s.raceName ?? s.description,
+        date: s.date,
+        distanceKm: s.plannedDistanceKm,
+        onTrackSeconds,
+        predictedSeconds: Math.round(equivalentTimeSeconds(input.currentVdot, meters)),
+      }
+      if (!run || run.durationSeconds <= 0) {
+        return { ...base, status: input.today > s.date ? 'not-logged' : 'upcoming' } as RaceCheckpoint
+      }
+      // Normalised to the nominal distance, like the gates.
+      const normalised = equivalentTimeSeconds(vdotFromPerformance(run.distanceKm * 1000, run.durationSeconds), meters)
+      return {
+        ...base,
+        status: normalised <= onTrackSeconds ? 'on-track' : 'below',
+        result: { date: run.date, distanceKm: run.distanceKm, durationSeconds: run.durationSeconds },
+      }
+    })
+}
+
 // --- Training zones ----------------------------------------------------------
 
 /** Every pace in the app comes from here. Easy/long/tempo always follow
@@ -247,6 +307,7 @@ export function computeTrainingZones(currentVdot: number, goals: ResolvedGoals, 
     raceGoalTimeSeconds,
     raceDayPaceSecPerKm: raceGoalTimeSeconds / (MARATHON_M / 1000),
     halfMarathonPaceSecPerKm: equivalentTimeSeconds(currentVdot, HALF_MARATHON_M) / (HALF_MARATHON_M / 1000),
+    currentVdot,
   }
 }
 
@@ -276,6 +337,8 @@ export interface GoalEngineState {
   gap: GapLevel
   gapVdot: number
   gateStatus: GateStatus
+  /** Earlier races shown alongside the gates as fitness checkpoints. */
+  checkpoints: RaceCheckpoint[]
   zones: PaceZones
 }
 
@@ -287,7 +350,7 @@ export function computeGoalEngineState(input: {
   today: string
 }): GoalEngineState {
   const tests = input.goal?.fitnessTests ?? []
-  const fitness = computeCurrentFitness(input.runs, tests, input.today)
+  const fitness = computeCurrentFitness(input.runs, tests, input.today, raceSessionIdsOf(input.sessions))
   const currentVdot = fitness?.vdot ?? marathonVdot(PROVISIONAL_MARATHON_SECONDS)
   const goals = resolveGoals(input.goal, currentVdot)
   const gateStatus = evaluateGates({
@@ -306,6 +369,14 @@ export function computeGoalEngineState(input: {
     gap: classifyGap(goals.aVdot, currentVdot),
     gapVdot: goals.aVdot - currentVdot,
     gateStatus,
+    checkpoints: evaluateCheckpoints({
+      aSeconds: goals.aSeconds,
+      currentVdot,
+      weeks: input.weeks,
+      sessions: input.sessions,
+      runs: input.runs,
+      today: input.today,
+    }),
     zones: computeTrainingZones(currentVdot, goals, gateStatus.unlocked),
   }
 }

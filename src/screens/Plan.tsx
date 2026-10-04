@@ -10,6 +10,8 @@ import type { Session, SessionType, WeekMeta, TimeOff } from '../types'
 import SessionMarker from '../components/SessionMarker'
 import { strengthSessionLabel } from '../lib/strengthBlocks'
 import AdjustmentSummaryModal from '../components/AdjustmentSummaryModal'
+import RaceFlag from '../components/RaceFlag'
+import { isMarathonRace, raceTitle } from '../lib/raceWeek'
 
 const SESSION_TYPE_LABELS: Record<SessionType, string> = {
   easy: 'Easy',
@@ -57,8 +59,12 @@ interface WeekBadge {
   tappable?: boolean
 }
 
-function weekBadges(week: WeekMeta, isAdjusted: boolean): WeekBadge[] {
+function weekBadges(week: WeekMeta, isAdjusted: boolean, sessions: Session[]): WeekBadge[] {
   const badges: WeekBadge[] = []
+  const race = sessions.find((s) => s.type === 'race' && !isMarathonRace(s))
+  if (race && !week.isHalfMarathonWeek) {
+    badges.push({ label: raceTitle(race), className: 'bg-danger/15 text-danger' })
+  }
   if (week.isRaceWeek) {
     badges.push({ label: 'Race day', className: 'bg-accent text-accent-fg' })
   }
@@ -118,7 +124,7 @@ function WeekCard({
     return status === 'completed' || status === 'handled'
   }).length
   const trackedCount = sessions.filter((s) => s.type !== 'rest').length
-  const badges = weekBadges(week, isAdjusted)
+  const badges = weekBadges(week, isAdjusted, sessions)
 
   return (
     <div className={`rounded-2xl border p-4 ${weekCardStyle(week, isCurrent)}`}>
@@ -192,13 +198,20 @@ function WeekCard({
                   <span className="w-9 shrink-0 text-[11px] uppercase text-ink-faint">
                     {formatDisplayDate(session.date).slice(0, 3)}
                   </span>
-                  <span className="w-14 shrink-0 text-xs font-medium text-ink-muted">
+                  <span
+                    className={`flex w-14 shrink-0 items-center gap-1 text-xs font-medium ${session.type === 'race' ? 'text-danger' : 'text-ink-muted'}`}
+                  >
+                    {session.type === 'race' && <RaceFlag className="h-3 w-3" />}
                     {SESSION_TYPE_LABELS[session.type]}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-xs text-ink-muted">
+                  <span
+                    className={`min-w-0 flex-1 truncate text-xs ${session.type === 'race' ? 'font-medium text-danger' : 'text-ink-muted'}`}
+                  >
                     {session.type === 'strength' && session.strengthBlock && session.exercises?.length
                       ? session.exercises.map((e) => e.name).join(' · ')
-                      : session.description}
+                      : session.type === 'race'
+                        ? raceTitle(session)
+                        : session.description}
                     {presentation.note && <span className="text-ink-faint"> · {presentation.note}</span>}
                   </span>
                   {session.type === 'strength' ? (

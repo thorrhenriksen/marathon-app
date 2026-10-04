@@ -11,6 +11,8 @@ import { findCurrentWeekNumber, clampWeek, swipeDirection, computeWeekTotals, se
 import StreakChip from './StreakChip'
 import { strengthSessionLabel } from '../lib/strengthBlocks'
 import { useSessionDetail } from '../context/SessionDetailContext'
+import { raceTitle } from '../lib/raceWeek'
+import RaceFlag from './RaceFlag'
 import type { PaceZones, Run, Session, SessionType, WeekMeta } from '../types'
 
 const WEEKDAY_FMT = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -55,16 +57,22 @@ function DayCard({
   const style = DISPLAY_STATUS_STYLE[displayStatus]
   const estimatedMinutes = sessionEstimatedMinutes(session, zones)
   const isRun = session.type !== 'strength' && session.type !== 'rest'
+  const isRace = session.type === 'race'
 
   return (
     <button
       onClick={() => onTap(session)}
-      className={`flex min-h-14 w-full min-w-0 items-center gap-3 rounded-xl border border-border border-l-4 bg-surface px-3 py-2.5 text-left active:bg-surface-inset ${sessionBorderColor(session.type)}`}
+      className={`flex min-h-14 w-full min-w-0 items-center gap-3 rounded-xl border border-l-4 px-3 py-2.5 text-left active:bg-surface-inset ${isRace ? 'border-danger/40 bg-danger/5' : 'border-border bg-surface'} ${sessionBorderColor(session.type)}`}
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate text-sm font-medium text-ink">
-            {session.type === 'strength' ? `Strength · ${strengthSessionLabel(session)}` : SESSION_TYPE_LABELS[session.type]}
+          {isRace && <RaceFlag className="h-3.5 w-3.5 text-danger" />}
+          <span className={`truncate text-sm font-medium ${isRace ? 'text-danger' : 'text-ink'}`}>
+            {session.type === 'strength'
+              ? `Strength · ${strengthSessionLabel(session)}`
+              : isRace
+                ? raceTitle(session)
+                : SESSION_TYPE_LABELS[session.type]}
           </span>
           {style.icon && (
             <span
@@ -87,10 +95,10 @@ function DayCard({
   )
 }
 
-function RestRow() {
+function RestRow({ note }: { note?: string }) {
   return (
     <div className="flex min-h-11 w-full items-center rounded-xl border border-dashed border-border px-3">
-      <span className="text-sm text-ink-faint">Rest</span>
+      <span className="text-sm text-ink-faint">{note ?? 'Rest'}</span>
     </div>
   )
 }
@@ -225,6 +233,8 @@ export default function WeekAgenda() {
       <div className="flex flex-col gap-2.5">
         {days.map((date) => {
           const daySessions = weekSessions.filter((s) => s.date === date && s.type !== 'rest')
+          // Planned rest days can carry a note, e.g. a pre-race optional shakeout.
+          const restNote = weekSessions.find((s) => s.date === date && s.type === 'rest')?.description
           const isToday = date === today
           return (
             <div key={date} className="min-w-0">
@@ -233,7 +243,7 @@ export default function WeekAgenda() {
                 {WEEKDAY_FMT.format(new Date(`${date}T00:00:00`))}
               </p>
               {daySessions.length === 0 ? (
-                <RestRow />
+                <RestRow note={restNote} />
               ) : (
                 <div className={`flex flex-col gap-2 ${isToday ? 'rounded-xl ring-2 ring-accent/50' : ''}`}>
                   {daySessions.map((s) => (

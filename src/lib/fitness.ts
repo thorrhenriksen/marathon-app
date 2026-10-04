@@ -3,8 +3,10 @@
 // the race predictor, and on-track status.
 //
 // Derivation walks day by day from the first piece of evidence to today:
-//   • Races and time trials (entered directly, or logged runs typed 'race')
-//     set fitness to their VDOT on the day they happen — uncapped.
+//   • Races and time trials (entered directly, logged runs typed 'race', or
+//     runs logged against a planned race session) set fitness to their VDOT
+//     on the day they happen — uncapped: a race is exactly the evidence the
+//     growth cap below waits for.
 //   • Otherwise the target is the best evidence in the trailing 6 weeks
 //     (training runs ≥3 km, plus any race/test still in the window).
 //     Fitness rises toward it by at most +1 VDOT per 4 weeks, so a single
@@ -45,11 +47,16 @@ export interface CurrentFitness {
   capped: boolean
 }
 
-function toEvidence(runs: Run[], tests: FitnessTest[]): FitnessEvidence[] {
+/** A race result: typed 'race', or logged against a planned race session. */
+export function isRaceResult(run: Run, raceSessionIds: ReadonlySet<string>): boolean {
+  return run.type === 'race' || (!!run.linkedSessionId && raceSessionIds.has(run.linkedSessionId))
+}
+
+function toEvidence(runs: Run[], tests: FitnessTest[], raceSessionIds: ReadonlySet<string>): FitnessEvidence[] {
   const fromRuns: FitnessEvidence[] = runs
     .filter((r) => r.distanceKm >= MIN_QUALITY_KM && r.durationSeconds > 0)
     .map((r) => ({
-      kind: r.type === 'race' ? 'race' : 'run',
+      kind: isRaceResult(r, raceSessionIds) ? 'race' : 'run',
       date: r.date,
       distanceKm: r.distanceKm,
       durationSeconds: r.durationSeconds,
@@ -74,8 +81,13 @@ function best(evidence: FitnessEvidence[]): FitnessEvidence | undefined {
   return evidence.reduce<FitnessEvidence | undefined>((b, e) => (!b || e.vdot > b.vdot ? e : b), undefined)
 }
 
-export function computeCurrentFitness(runs: Run[], tests: FitnessTest[], today: string): CurrentFitness | undefined {
-  const evidence = toEvidence(runs, tests).filter((e) => e.date <= today)
+export function computeCurrentFitness(
+  runs: Run[],
+  tests: FitnessTest[],
+  today: string,
+  raceSessionIds: ReadonlySet<string> = new Set(),
+): CurrentFitness | undefined {
+  const evidence = toEvidence(runs, tests, raceSessionIds).filter((e) => e.date <= today)
   if (evidence.length === 0) return undefined
 
   const firstDate = evidence.reduce((d, e) => (e.date < d ? e.date : d), evidence[0].date)

@@ -2,14 +2,14 @@
 // handles initial database seeding.
 
 import { db } from './db'
-import { WEEK_PLAN, PHASE_LABELS, RUN_PLAN_VERSION } from './weekPlan'
+import { WEEK_PLAN, PHASE_LABELS, RUN_PLAN_VERSION, PLAN_START_DATE } from './weekPlan'
 import { addDays } from '../lib/dates'
 import { DEFAULT_A_GOAL_SECONDS } from '../lib/goalEngine'
 import { generateStrengthSessions } from '../lib/strengthSchedule'
 import type { Session, WeekMeta } from '../types'
 
 export const RACE_DATE = '2027-04-25'
-export const PLAN_START_DATE = '2026-08-24'
+export { PLAN_START_DATE }
 
 export function weekStartDate(week: number): string {
   return addDays(PLAN_START_DATE, (week - 1) * 7)
@@ -49,6 +49,7 @@ export function generatePlan(): { sessions: Session[]; weeks: WeekMeta[] } {
         plannedDistanceKm: sessionSeed.distanceKm,
         description: sessionSeed.description,
         status: 'planned',
+        ...(sessionSeed.raceName ? { raceName: sessionSeed.raceName } : {}),
       })
     }
   }

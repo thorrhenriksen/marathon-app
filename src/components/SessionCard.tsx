@@ -4,6 +4,8 @@ import { getDisplayStatus, DISPLAY_STATUS_STYLE } from '../lib/sessionStatus'
 import type { CardAccentUnlock } from '../lib/achievements'
 import { strengthSessionLabel } from '../lib/strengthBlocks'
 import { useSessionDetail } from '../context/SessionDetailContext'
+import { racePaceFor, raceTitle } from '../lib/raceWeek'
+import RaceFlag from './RaceFlag'
 import type { PaceZones, Session, SessionType } from '../types'
 
 const CARD_ACCENT_STYLE: Record<CardAccentUnlock, string> = {
@@ -24,11 +26,7 @@ export const SESSION_TYPE_LABELS: Record<SessionType, string> = {
   strength: 'Strength',
 }
 
-/** Marathon race day follows the race-day plan (B goal until the gates
- *  unlock A); a shorter tune-up race follows current fitness's equivalent. */
-export function racePaceFor(session: Session, zones: PaceZones): number {
-  return session.plannedDistanceKm > 30 ? zones.raceDayPaceSecPerKm : zones.halfMarathonPaceSecPerKm
-}
+export { racePaceFor }
 
 export function paceGuidanceFor(session: Session, zones: PaceZones): string {
   switch (session.type) {
@@ -66,15 +64,23 @@ export default function SessionCard({ session, zones, onLog, cardAccent }: Sessi
     session.status !== 'skipped'
   const displayStatus = getDisplayStatus(session, todayISO())
   const statusStyle = DISPLAY_STATUS_STYLE[displayStatus]
+  const isRace = session.type === 'race'
 
   return (
     <div
       onClick={() => openSessionDetail(session)}
-      className={`rounded-2xl border border-border bg-surface p-4 ${cardAccent ? CARD_ACCENT_STYLE[cardAccent] : ''}`}
+      className={`rounded-2xl border p-4 ${isRace ? 'border-danger/50 bg-danger/5' : 'border-border bg-surface'} ${cardAccent ? CARD_ACCENT_STYLE[cardAccent] : ''}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-wide text-ink-faint">{SESSION_TYPE_LABELS[session.type]}</p>
+          {isRace ? (
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-danger">
+              <RaceFlag className="h-3.5 w-3.5" />
+              {raceTitle(session)}
+            </p>
+          ) : (
+            <p className="text-xs uppercase tracking-wide text-ink-faint">{SESSION_TYPE_LABELS[session.type]}</p>
+          )}
           <p className="mt-1 text-2xl font-semibold text-ink">
             {session.type === 'rest'
               ? 'Rest day'
@@ -123,7 +129,7 @@ export default function SessionCard({ session, zones, onLog, cardAccent }: Sessi
           }}
           className="mt-4 w-full rounded-xl bg-accent py-3 text-base font-semibold text-accent-fg"
         >
-          Log this run
+          {isRace ? 'Log race result' : 'Log this run'}
         </button>
       )}
       {session.status === 'completed' && (

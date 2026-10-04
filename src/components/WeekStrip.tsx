@@ -4,6 +4,7 @@ import { findTimeOffForDate } from '../lib/timeOffDisplay'
 import { sessionDotColor } from '../lib/sessionColors'
 import { getDisplayStatus, DISPLAY_STATUS_STYLE } from '../lib/sessionStatus'
 import SessionMarker from './SessionMarker'
+import RaceFlag from './RaceFlag'
 import { useSessionDetail } from '../context/SessionDetailContext'
 import type { Session, TimeOff, WeekMeta } from '../types'
 
@@ -87,6 +88,7 @@ export default function WeekStrip({
               const isToday = date === today
               const isSelected = date === selectedDate
               const onTimeOff = !!findTimeOffForDate(date, timeOffEntries)
+              const isRace = session?.type === 'race'
               const displayStatus = session ? getDisplayStatus(session, today) : null
               const dotColor = session
                 ? displayStatus === 'planned'
@@ -110,14 +112,18 @@ export default function WeekStrip({
                   className={`flex flex-col items-center rounded-xl border p-2 text-center ${
                     isSelected
                       ? 'border-accent bg-accent/10'
-                      : onTimeOff
-                        ? 'border-warning/40 bg-warning/10'
-                        : 'border-border bg-surface'
+                      : isRace
+                        ? 'border-danger/50 bg-danger/10'
+                        : onTimeOff
+                          ? 'border-warning/40 bg-warning/10'
+                          : 'border-border bg-surface'
                   } ${isToday && !isSelected ? 'ring-1 ring-accent/60' : ''}`}
                 >
                   <span className="text-[10px] uppercase text-ink-faint">{WEEKDAY_FMT.format(parseISODate(date))}</span>
                   <span className="mt-1 flex h-2.5 items-center">
-                    {session ? (
+                    {isRace && displayStatus === 'planned' ? (
+                      <RaceFlag className="h-2.5 w-2.5 text-danger" />
+                    ) : session ? (
                       <SessionMarker type={session.type} colorClass={dotColor}>
                         {dotIcon && <span className="absolute text-[6px] leading-none text-accent-fg">{dotIcon}</span>}
                       </SessionMarker>

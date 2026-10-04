@@ -7,6 +7,8 @@
 // Settings.preferredDays. Keep these separate; see src/db/seed.ts for the
 // conversion from dayOffset to an absolute ISO date.
 
+import { addDays } from '../lib/dates'
+import { applyRaceWeek, raceInWeek, type PlannedRace } from '../lib/raceWeek'
 import type { Phase, SessionType } from '../types'
 
 export interface SessionSeed {
@@ -14,6 +16,7 @@ export interface SessionSeed {
   type: SessionType
   distanceKm: number
   description: string
+  raceName?: string
 }
 
 export interface WeekSeed {
@@ -39,7 +42,15 @@ export const PHASE_LABELS: Record<Phase, string> = {
 export const PLAN_VERSION_STEPS: { version: number; weeks: number[] }[] = [
   // Calf-injury reshuffle: cutback slides from week 7 to 8, aerobic phase starts at 9.
   { version: 2, weeks: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] },
+  // Races: the 15 Nov 10K reshapes week 12; the half and marathon get names.
+  { version: 3, weeks: [12, 28, 35] },
 ]
+
+export const PLAN_START_DATE = '2026-08-24'
+
+/** Races before the marathon, each reshaping the plan week it falls in
+ *  (see lib/raceWeek.ts). Add new races here plus a PLAN_VERSION_STEPS entry. */
+export const RACES: PlannedRace[] = [{ date: '2026-11-15', distanceKm: 10, name: '10K race' }]
 
 export const RUN_PLAN_VERSION = PLAN_VERSION_STEPS[PLAN_VERSION_STEPS.length - 1].version
 
@@ -56,7 +67,7 @@ function long(dayOffset: number, distanceKm: number, description = 'Long run'): 
   return { dayOffset, type: 'long', distanceKm, description }
 }
 
-export const WEEK_PLAN: WeekSeed[] = [
+const BASE_WEEK_PLAN: WeekSeed[] = [
   // ---------- Phase 1 — Base building, weeks 1-8 (Tue/Thu/Sun) ----------
   { week: 1, phase: 1, targetVolumeKm: 17, sessions: [easy(TUE, 5), easy(THU, 6), long(SUN, 6)] },
   { week: 2, phase: 1, targetVolumeKm: 19, sessions: [easy(TUE, 6), easy(THU, 6), long(SUN, 7)] },
@@ -316,7 +327,7 @@ export const WEEK_PLAN: WeekSeed[] = [
       easy(TUE, 6, 'Easy run + strides (4-6 x 20s)'),
       easy(THU, 6, 'Short easy run, pre-race sharpening'),
       easy(SAT, 7),
-      { dayOffset: SUN, type: 'race', distanceKm: 21.1, description: 'Half Marathon (tune-up race)' },
+      { dayOffset: SUN, type: 'race', distanceKm: 21.1, description: 'Half Marathon (tune-up race)', raceName: 'Tune-up half marathon' },
     ],
   },
   {
@@ -422,7 +433,13 @@ export const WEEK_PLAN: WeekSeed[] = [
       easy(TUE, 5, 'Easy run + strides (4-6 x 20s), shake off nerves'),
       easy(THU, 4, 'Easy shakeout run'),
       { dayOffset: SAT, type: 'rest', distanceKm: 2, description: 'Rest day, or optional easy 2 km shakeout jog' },
-      { dayOffset: SUN, type: 'race', distanceKm: 42.2, description: 'LONDON MARATHON — RACE DAY' },
+      { dayOffset: SUN, type: 'race', distanceKm: 42.2, description: 'LONDON MARATHON — RACE DAY', raceName: 'London Marathon' },
     ],
   },
 ]
+
+export const WEEK_PLAN: WeekSeed[] = BASE_WEEK_PLAN.map((seed) => {
+  const weekStart = addDays(PLAN_START_DATE, (seed.week - 1) * 7)
+  const race = raceInWeek(RACES, weekStart)
+  return race ? applyRaceWeek(seed, weekStart, race) : seed
+})

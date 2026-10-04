@@ -15,7 +15,6 @@ import {
   type StrengthTier,
 } from './strengthCatalog'
 import { buildStrengthSessionsForWeek, PERIODIZATION_START_WEEK, type StrengthWeekContext } from './strengthBlocks'
-import { GATE_10K_WEEKS, GATE_HALF_WEEKS } from './goalEngine'
 import type { Session, StrengthVariant } from '../types'
 
 const MONDAY_OFFSET = 0
@@ -38,10 +37,6 @@ function previousSundayDistanceKm(week: number): number | undefined {
   return sunday.distanceKm
 }
 
-function inRange(week: number, [from, to]: [number, number]): boolean {
-  return week >= from && week <= to
-}
-
 /** Running context the periodization engine needs for one week, from the static plan. */
 export function strengthWeekContext(week: number): StrengthWeekContext {
   const seed = findWeekSeed(week)
@@ -52,12 +47,10 @@ export function strengthWeekContext(week: number): StrengthWeekContext {
     type: s.type,
     plannedDistanceKm: s.distanceKm,
   }))
-  const hasRace = runs.some((r) => r.type === 'race')
   return {
     week,
     weekStart,
     isCutback: seed?.isCutback ?? false,
-    isGateRaceWeek: hasRace && (inRange(week, GATE_10K_WEEKS) || inRange(week, GATE_HALF_WEEKS)),
     runs,
     previousSundayKm: previousSundayDistanceKm(week),
   }
