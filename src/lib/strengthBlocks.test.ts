@@ -21,28 +21,28 @@ const variantOf = (w: number, v: 'A' | 'B') => byWeek(w).find((s) => s.variant =
 describe('block boundaries', () => {
   it('maps weeks to the six blocks', () => {
     expect(blockForWeek(5)).toBeUndefined()
-    expect([6, 10, 11, 16, 17, 22, 23, 29, 30, 32, 33, 35].map((w) => blockForWeek(w)!.block)).toEqual([
+    expect([6, 11, 12, 17, 18, 22, 23, 29, 30, 32, 33, 35].map((w) => blockForWeek(w)!.block)).toEqual([
       1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6,
     ])
   })
 
-  it('switches block 1 → 2 between weeks 10 and 11 (squat→RFESS, bridge→SL RDL, adds Nordics)', () => {
-    expect(ids(variantOf(10, 'A'))).toContain('box-goblet-squat')
-    expect(ids(variantOf(11, 'A'))).toContain('rfess')
-    expect(ids(variantOf(10, 'B'))).toContain('single-leg-glute-bridge')
-    expect(ids(variantOf(12, 'B'))).toEqual(expect.arrayContaining(['single-leg-rdl', 'nordic-curl', 'copenhagen-long']))
-    expect(ids(variantOf(11, 'A'))).toEqual(expect.arrayContaining(['weighted-dead-bug', 'hollow-hold', 'push-up-feet-elevated']))
+  it('switches block 1 → 2 between weeks 11 and 12 (squat→RFESS, bridge→SL RDL, adds Nordics)', () => {
+    expect(ids(variantOf(11, 'A'))).toContain('box-goblet-squat')
+    expect(ids(variantOf(12, 'A'))).toContain('rfess')
+    expect(ids(variantOf(11, 'B'))).toContain('single-leg-glute-bridge')
+    expect(ids(variantOf(13, 'B'))).toEqual(expect.arrayContaining(['single-leg-rdl', 'nordic-curl', 'copenhagen-long']))
+    expect(ids(variantOf(12, 'A'))).toEqual(expect.arrayContaining(['weighted-dead-bug', 'hollow-hold', 'push-up-feet-elevated']))
   })
 
   it('progresses Nordics 2×4 → 3×5 within block 2', () => {
     const nordic = (w: number) => variantOf(w, 'B').exercises!.find((e) => e.exerciseId === 'nordic-curl')!
-    expect(nordic(12).prescription).toMatch(/^2 × 4/)
-    expect(nordic(14).prescription).toMatch(/^3 × 5/)
+    expect(nordic(13).prescription).toMatch(/^2 × 4/)
+    expect(nordic(15).prescription).toMatch(/^3 × 5/)
   })
 
   it('adds the plyo primer at block 3 and power plyos at block 4', () => {
-    expect(ids(variantOf(16, 'A'))).not.toContain('plyo-primer')
-    expect(ids(variantOf(17, 'A'))[0]).toBe('plyo-primer')
+    expect(ids(variantOf(17, 'A'))).not.toContain('plyo-primer')
+    expect(ids(variantOf(18, 'A'))[0]).toBe('plyo-primer')
     expect(ids(variantOf(23, 'A'))[0]).toBe('plyo-power')
     expect(ids(variantOf(23, 'B'))).toContain('weighted-pull-up')
   })
@@ -83,8 +83,8 @@ describe('session shape', () => {
   })
 
   it('takes one set off everything in cutback weeks', () => {
-    const normal = variantOf(12, 'A').exercises!
-    const cutback = variantOf(11, 'A').exercises!
+    const normal = variantOf(13, 'A').exercises!
+    const cutback = variantOf(12, 'A').exercises!
     for (let i = 0; i < normal.length; i++) {
       expect(cutback[i].sets).toBe(Math.max(1, normal[i].sets - 1))
     }
@@ -190,14 +190,14 @@ describe('taper (block 6)', () => {
 })
 
 describe('effectiveStrengthExercises (plyo guard)', () => {
-  const session = variantOf(17, 'A')
+  const session = variantOf(18, 'A')
 
   it('keeps plyos with no recent injury variant', () => {
     expect(effectiveStrengthExercises(session, all).some((e) => e.isPlyo)).toBe(true)
   })
 
   it('drops plyos when a knee/toe variant was used in the prior 2 weeks', () => {
-    const earlier: Session = { ...variantOf(16, 'B'), id: 'x', injuryVariant: 'sore-toe' }
+    const earlier: Session = { ...variantOf(17, 'B'), id: 'x', injuryVariant: 'sore-toe' }
     const result = effectiveStrengthExercises(session, [...all, earlier])
     expect(result.some((e) => e.isPlyo)).toBe(false)
     expect(result.length).toBe(session.exercises!.length - 1)

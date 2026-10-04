@@ -2,7 +2,7 @@
 // handles initial database seeding.
 
 import { db } from './db'
-import { WEEK_PLAN, PHASE_LABELS } from './weekPlan'
+import { WEEK_PLAN, PHASE_LABELS, RUN_PLAN_VERSION } from './weekPlan'
 import { addDays } from '../lib/dates'
 import { DEFAULT_A_GOAL_SECONDS } from '../lib/goalEngine'
 import { generateStrengthSessions } from '../lib/strengthSchedule'
@@ -89,6 +89,7 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
         theme: 'system',
         // Freshly seeded sessions already come from the periodized generator.
         strengthPlanVersion: 2,
+        runPlanVersion: RUN_PLAN_VERSION,
       })
     }
   })

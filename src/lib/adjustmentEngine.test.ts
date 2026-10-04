@@ -47,35 +47,35 @@ describe('adjustmentEngine', () => {
   })
 
   describe('Rule 2: short gap (1-3 days) redistribution', () => {
-    // Week 8 (Monday 2026-10-12): Tue 10-13, Thu 10-15, Sat 10-17, Sun-long 10-18
-    const timeOff: TimeOff = { id: 't2', startDate: '2026-10-13', endDate: '2026-10-13', label: 'illness' }
+    // Week 9 (Monday 2026-10-19): Tue 10-20, Thu 10-22, Sat 10-24, Sun-long 10-25
+    const timeOff: TimeOff = { id: 't2', startDate: '2026-10-20', endDate: '2026-10-20', label: 'illness' }
 
     it('moves the missed session to a free preferred day not colliding with existing sessions', () => {
       const result = computeAdjustment(timeOff, sessions, weeks, settings)
-      const missed = sessions.find((s) => s.date === '2026-10-13')!
+      const missed = sessions.find((s) => s.date === '2026-10-20')!
       const updated = result.updatedSessions.find((s) => s.id === missed.id)
 
       expect(updated).toBeDefined()
       if (updated!.status === 'moved') {
-        expect(updated!.date).not.toBe('2026-10-15')
-        expect(updated!.date).not.toBe('2026-10-17')
-        expect(updated!.date).not.toBe('2026-10-18')
-        expect(updated!.date >= '2026-10-12').toBe(true)
-        expect(updated!.date <= '2026-10-18').toBe(true)
+        expect(updated!.date).not.toBe('2026-10-22')
+        expect(updated!.date).not.toBe('2026-10-24')
+        expect(updated!.date).not.toBe('2026-10-25')
+        expect(updated!.date >= '2026-10-19').toBe(true)
+        expect(updated!.date <= '2026-10-25').toBe(true)
       }
     })
 
     it('drops the lowest-priority session when no free preferred day remains in the week', () => {
       // Force a scenario with no available slots: mark a week where all preferred days are
       // already used and take out one via time off, leaving no free preferred day to move to.
-      const week8Sessions = sessions.filter((s) => s.week === 8)
-      expect(week8Sessions.length).toBeGreaterThan(0)
+      const week9Sessions = sessions.filter((s) => s.week === 9)
+      expect(week9Sessions.length).toBeGreaterThan(0)
 
       // Occupy all preferred offsets except the one being taken off, by using the real seed
-      // (Tue/Thu/Sat/Sun are already fully used in week 8), so the missed Tuesday session has
+      // (Tue/Thu/Sat/Sun are already fully used in week 9), so the missed Tuesday session has
       // no free preferred day left within the week and should be marked skipped.
       const result = computeAdjustment(timeOff, sessions, weeks, settings)
-      const missed = sessions.find((s) => s.date === '2026-10-13')!
+      const missed = sessions.find((s) => s.date === '2026-10-20')!
       const updated = result.updatedSessions.find((s) => s.id === missed.id)
       expect(updated).toBeDefined()
       // With Thu/Sat/Sun already occupied, no preferred slot is free, so it must be skipped.
@@ -84,13 +84,13 @@ describe('adjustmentEngine', () => {
 
     it('never creates more than two consecutive running days in the affected week', () => {
       const result = computeAdjustment(timeOff, sessions, weeks, settings)
-      const week8Sessions = sessions.filter((s) => s.week === 8)
+      const week9Sessions = sessions.filter((s) => s.week === 9)
       const finalDates = new Map<string, string>()
-      for (const s of week8Sessions) finalDates.set(s.id, s.date)
+      for (const s of week9Sessions) finalDates.set(s.id, s.date)
       for (const u of result.updatedSessions) {
-        if (week8Sessions.some((s) => s.id === u.id) && u.status === 'moved') {
+        if (week9Sessions.some((s) => s.id === u.id) && u.status === 'moved') {
           finalDates.set(u.id, u.date)
-        } else if (week8Sessions.some((s) => s.id === u.id) && u.status === 'skipped') {
+        } else if (week9Sessions.some((s) => s.id === u.id) && u.status === 'skipped') {
           finalDates.delete(u.id)
         }
       }

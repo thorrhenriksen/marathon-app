@@ -48,7 +48,7 @@ export const STRENGTH_BLOCKS: StrengthBlock[] = [
   {
     block: 1,
     name: 'Foundation',
-    weeks: [6, 10],
+    weeks: [6, 11],
     A: [
       { id: 'box-goblet-squat', slot: 'squat', sets: 3, reps: 10, note: '3-1-1 tempo' },
       { id: 'db-rdl', slot: 'hinge', sets: 3, reps: 10 },
@@ -69,7 +69,7 @@ export const STRENGTH_BLOCKS: StrengthBlock[] = [
   {
     block: 2,
     name: 'Unilateral strength',
-    weeks: [11, 16],
+    weeks: [12, 17],
     A: [
       { id: 'rfess', slot: 'squat', sets: 3, reps: 8, perSide: true },
       { id: 'db-rdl', slot: 'hinge', sets: 3, reps: 10 },
@@ -90,7 +90,7 @@ export const STRENGTH_BLOCKS: StrengthBlock[] = [
   {
     block: 3,
     name: 'Strength + plyos',
-    weeks: [17, 22],
+    weeks: [18, 22],
     A: [
       { id: 'plyo-primer', slot: 'plyo', sets: 1, text: 'pogos 3 × 15 contacts + A-skips 2 × 20 m', isPlyo: true },
       { id: 'rfess-pause', slot: 'squat', sets: 4, reps: 6, perSide: true, note: '2 s pause' },
@@ -219,7 +219,7 @@ export function toSessionExercise(p: SlotPrescription): SessionExercise {
 
 /** Week-specific tweaks inside a block (Nordics build 2×4 → 3×5 across block 2). */
 function forWeek(p: SlotPrescription, week: number): SlotPrescription {
-  if (p.id === 'nordic-curl' && week >= 14 && week <= 16) return { ...p, sets: 3, reps: 5 }
+  if (p.id === 'nordic-curl' && week >= 15 && week <= 17) return { ...p, sets: 3, reps: 5 }
   return p
 }
 

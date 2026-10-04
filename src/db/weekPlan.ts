@@ -34,6 +34,15 @@ export const PHASE_LABELS: Record<Phase, string> = {
   4: 'Taper',
 }
 
+/** Seed revisions that existing installs replay onto their future weeks
+ *  (see db/planReshuffleMigration.ts). Fresh installs start at the latest. */
+export const PLAN_VERSION_STEPS: { version: number; weeks: number[] }[] = [
+  // Calf-injury reshuffle: cutback slides from week 7 to 8, aerobic phase starts at 9.
+  { version: 2, weeks: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] },
+]
+
+export const RUN_PLAN_VERSION = PLAN_VERSION_STEPS[PLAN_VERSION_STEPS.length - 1].version
+
 const TUE = 1
 const THU = 3
 const SAT = 5
@@ -48,41 +57,54 @@ function long(dayOffset: number, distanceKm: number, description = 'Long run'): 
 }
 
 export const WEEK_PLAN: WeekSeed[] = [
-  // ---------- Phase 1 — Base building, weeks 1-7 (Tue/Thu/Sun) ----------
+  // ---------- Phase 1 — Base building, weeks 1-8 (Tue/Thu/Sun) ----------
   { week: 1, phase: 1, targetVolumeKm: 17, sessions: [easy(TUE, 5), easy(THU, 6), long(SUN, 6)] },
   { week: 2, phase: 1, targetVolumeKm: 19, sessions: [easy(TUE, 6), easy(THU, 6), long(SUN, 7)] },
   { week: 3, phase: 1, targetVolumeKm: 15, sessions: [easy(TUE, 5), easy(THU, 5), long(SUN, 5)] },
   { week: 4, phase: 1, targetVolumeKm: 20, sessions: [easy(TUE, 6), easy(THU, 6), long(SUN, 8)] },
   { week: 5, phase: 1, targetVolumeKm: 22, sessions: [easy(TUE, 6), easy(THU, 7), long(SUN, 9)] },
   { week: 6, phase: 1, targetVolumeKm: 24, sessions: [easy(TUE, 7), easy(THU, 7), long(SUN, 10)] },
-  { week: 7, phase: 1, targetVolumeKm: 18, sessions: [easy(TUE, 5), easy(THU, 6), long(SUN, 7)] },
-
-  // ---------- Phase 2 — Aerobic development, weeks 8-19 (Tue/Thu/Sat/Sun) ----------
+  // Week 7 (from Mon 2026-10-05) stays base-shaped after the calf scare; the
+  // cutback slid one week later to week 8, so the aerobic phase starts at 9.
+  { week: 7, phase: 1, targetVolumeKm: 22, sessions: [easy(TUE, 6), easy(THU, 6), long(SUN, 10)] },
   {
     week: 8,
-    phase: 2,
-    targetVolumeKm: 26,
-    sessions: [easy(TUE, 5), easy(THU, 6), easy(SAT, 5), long(SUN, 10)],
+    phase: 1,
+    targetVolumeKm: 18,
+    isCutback: true,
+    sessions: [
+      easy(TUE, 5, 'Easy run (cutback week)'),
+      easy(THU, 6, 'Easy run (cutback week)'),
+      long(SUN, 7, 'Long run (cutback week)'),
+    ],
   },
+
+  // ---------- Phase 2 — Aerobic development, weeks 9-19 (Tue/Thu/Sat/Sun) ----------
   {
     week: 9,
     phase: 2,
-    targetVolumeKm: 28,
-    sessions: [easy(TUE, 5), easy(THU, 6), easy(SAT, 6), long(SUN, 11)],
+    targetVolumeKm: 24,
+    sessions: [easy(TUE, 5), easy(THU, 5), easy(SAT, 4, 'Short easy run'), long(SUN, 10)],
   },
   {
     week: 10,
     phase: 2,
-    targetVolumeKm: 30,
+    targetVolumeKm: 26,
+    sessions: [easy(TUE, 5), easy(THU, 5), easy(SAT, 5), long(SUN, 11)],
+  },
+  {
+    week: 11,
+    phase: 2,
+    targetVolumeKm: 29,
     sessions: [
       easy(TUE, 6, 'Easy run + strides (4-6 x 20s)'),
       easy(THU, 6),
-      easy(SAT, 6),
+      easy(SAT, 5),
       long(SUN, 12),
     ],
   },
   {
-    week: 11,
+    week: 12,
     phase: 2,
     targetVolumeKm: 24,
     isCutback: true,
@@ -94,7 +116,7 @@ export const WEEK_PLAN: WeekSeed[] = [
     ],
   },
   {
-    week: 12,
+    week: 13,
     phase: 2,
     targetVolumeKm: 31,
     sessions: [
@@ -105,7 +127,7 @@ export const WEEK_PLAN: WeekSeed[] = [
     ],
   },
   {
-    week: 13,
+    week: 14,
     phase: 2,
     targetVolumeKm: 33,
     sessions: [
@@ -116,7 +138,7 @@ export const WEEK_PLAN: WeekSeed[] = [
     ],
   },
   {
-    week: 14,
+    week: 15,
     phase: 2,
     targetVolumeKm: 35,
     sessions: [
@@ -127,7 +149,7 @@ export const WEEK_PLAN: WeekSeed[] = [
     ],
   },
   {
-    week: 15,
+    week: 16,
     phase: 2,
     targetVolumeKm: 27,
     isCutback: true,
@@ -139,7 +161,7 @@ export const WEEK_PLAN: WeekSeed[] = [
     ],
   },
   {
-    week: 16,
+    week: 17,
     phase: 2,
     targetVolumeKm: 37,
     sessions: [
@@ -147,17 +169,6 @@ export const WEEK_PLAN: WeekSeed[] = [
       { dayOffset: THU, type: 'tempo', distanceKm: 7, description: 'Tempo: 4 x 5 min @ tempo pace, 90s easy jog recovery' },
       easy(SAT, 7),
       long(SUN, 16),
-    ],
-  },
-  {
-    week: 17,
-    phase: 2,
-    targetVolumeKm: 33,
-    sessions: [
-      easy(TUE, 7, 'Easy run + strides (4-6 x 20s)'),
-      { dayOffset: THU, type: 'tempo', distanceKm: 7, description: 'Tempo: 15 min continuous @ tempo pace' },
-      easy(SAT, 7),
-      long(SUN, 12),
     ],
   },
   {

@@ -10,6 +10,7 @@ import { runCoinEconomyMigration } from './db/coinEconomyMigration'
 import { runGoalEngineMigration } from './db/goalEngineMigration'
 import { runStrengthPeriodizationMigration } from './db/strengthPeriodizationMigration'
 import { runWeek6VariantMigration } from './db/week6VariantMigration'
+import { runPlanReshuffleMigration } from './db/planReshuffleMigration'
 import { requestPersistentStorage } from './lib/storage'
 import { parseCallback } from './lib/strava'
 import { completeStravaConnect, syncStravaActivities } from './db/strava'
@@ -106,6 +107,7 @@ function App() {
       await runGoalEngineMigration()
       await runStrengthPeriodizationMigration()
       await runWeek6VariantMigration()
+      await runPlanReshuffleMigration()
       await requestPersistentStorage()
       if (!cancelled) setReady(true)
       // Strava is an optional accelerator: kicked off after the app is ready, never awaited.

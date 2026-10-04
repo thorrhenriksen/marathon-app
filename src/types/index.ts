@@ -257,6 +257,9 @@ export interface Settings {
   /** Version of the strength plan generator the stored sessions follow;
    *  2 = six-block periodization from week 6. */
   strengthPlanVersion?: number
+  /** Revision of the static running plan the stored future weeks follow
+   *  (see PLAN_VERSION_STEPS). Absent = 1, the original 35-week plan. */
+  runPlanVersion?: number
   /** Set once the one-off week-6 "sore knees + toe" conversion has run. */
   week6InjuryVariantAppliedAt?: string
   /** Selected celebration animation (a shop cosmetic). Defaults to 'classic'. */
