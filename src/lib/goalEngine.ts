@@ -85,7 +85,8 @@ export interface GateStatus {
   unlocked: boolean
 }
 
-export const GATE_10K_WEEKS: [number, number] = [22, 24]
+// Week 25 included: the 14 Feb 10K race is the planned Gate 1 attempt.
+export const GATE_10K_WEEKS: [number, number] = [22, 25]
 export const GATE_HALF_WEEKS: [number, number] = [27, 29]
 const VOLUME_ADHERENCE_WEEKS = 8
 const VOLUME_ADHERENCE_MIN = 0.9

@@ -3,6 +3,7 @@
 //   • the race replaces the long run, on its actual date;
 //   • tempo / marathon-pace sessions become easy + strides;
 //   • the day before is rest, or an optional 2 km shakeout;
+//   • runs 2-3 days before are short (≤ 5 km) and easy, no strides;
 //   • the week's target volume is recomputed from what's left.
 // Strength placement (nothing within 48 h before a race) is handled by the
 // strength scheduler, which sees the race in the week's runs.
@@ -20,6 +21,9 @@ export interface PlannedRace {
 }
 
 const QUALITY_TYPES = new Set(['tempo', 'marathon-pace'])
+/** Runs this many days before a race are capped at TAPER_MAX_KM, easy. */
+const TAPER_DAYS = 3
+const TAPER_MAX_KM = 5
 
 export function raceInWeek(races: PlannedRace[], weekStart: string): PlannedRace | undefined {
   const weekEnd = addDays(weekStart, 6)
@@ -32,11 +36,14 @@ export function applyRaceWeek(seed: WeekSeed, weekStart: string, race: PlannedRa
 
   const kept: SessionSeed[] = seed.sessions
     .filter((s) => s.type !== 'long' && s.dayOffset !== raceOffset && s.dayOffset !== dayBefore)
-    .map((s) =>
-      QUALITY_TYPES.has(s.type)
-        ? { ...s, type: 'easy' as const, description: 'Easy run + strides (4-6 x 20s), race week' }
-        : s,
-    )
+    .map((s): SessionSeed => {
+      if (s.dayOffset >= raceOffset - TAPER_DAYS && s.dayOffset < raceOffset && s.distanceKm > TAPER_MAX_KM) {
+        return { ...s, type: 'easy', distanceKm: TAPER_MAX_KM, description: 'Short easy run, pre-race taper' }
+      }
+      return QUALITY_TYPES.has(s.type)
+        ? { ...s, type: 'easy', description: 'Easy run + strides (4-6 x 20s), race week' }
+        : s
+    })
   if (dayBefore >= 0) {
     kept.push({ dayOffset: dayBefore, type: 'rest', distanceKm: 2, description: 'Rest day, or optional easy 2 km shakeout jog' })
   }

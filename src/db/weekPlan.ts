@@ -44,13 +44,20 @@ export const PLAN_VERSION_STEPS: { version: number; weeks: number[] }[] = [
   { version: 2, weeks: [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] },
   // Races: the 15 Nov 10K reshapes week 12; the half and marathon get names.
   { version: 3, weeks: [12, 28, 35] },
+  // 14 Feb 10K doubles as Gate 1: week 25 race-shaped with a short taper,
+  // week 26's cutback opens with easy post-race recovery days.
+  { version: 4, weeks: [25, 26] },
 ]
 
 export const PLAN_START_DATE = '2026-08-24'
 
 /** Races before the marathon, each reshaping the plan week it falls in
  *  (see lib/raceWeek.ts). Add new races here plus a PLAN_VERSION_STEPS entry. */
-export const RACES: PlannedRace[] = [{ date: '2026-11-15', distanceKm: 10, name: '10K race' }]
+export const RACES: PlannedRace[] = [
+  { date: '2026-11-15', distanceKm: 10, name: '10K race' },
+  // Doubles as the sub-44:25 10K gate (Gate 1 window: weeks 22-25).
+  { date: '2027-02-14', distanceKm: 10, name: '10K race (Gate 1)' },
+]
 
 export const RUN_PLAN_VERSION = PLAN_VERSION_STEPS[PLAN_VERSION_STEPS.length - 1].version
 
@@ -293,11 +300,12 @@ const BASE_WEEK_PLAN: WeekSeed[] = [
   {
     week: 26,
     phase: 3,
-    targetVolumeKm: 35,
+    targetVolumeKm: 34,
     isCutback: true,
+    // Follows the 14 Feb 10K: Mon/Wed off, Tue/Thu easy recovery, then normal.
     sessions: [
-      easy(TUE, 6, 'Easy run + strides (4-6 x 20s) (cutback week)'),
-      easy(THU, 7, 'Easy run (cutback week)'),
+      easy(TUE, 5, 'Recovery run, very easy, no strides (post-race)'),
+      easy(THU, 7, 'Easy run, recovery (post-race, cutback week)'),
       easy(SAT, 6, 'Easy run (cutback week)'),
       long(SUN, 16, 'Long run (cutback week)'),
     ],

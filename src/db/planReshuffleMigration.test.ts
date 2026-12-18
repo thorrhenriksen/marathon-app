@@ -179,6 +179,21 @@ describe('plan reshuffle migration (calf-injury slide)', () => {
     expect(JSON.stringify([...store.sessions.values()])).toBe(snapshot)
   })
 
+  it('upgrades a v3 install to the 14 Feb gate race and post-race recovery', async () => {
+    store.settings.set('settings', { ...store.settings.get('settings')!, runPlanVersion: 3 })
+    store.weeks.set(25, week(25, '2027-02-08', { phase: 3, targetVolumeKm: 47 }))
+    store.sessions.set('w25-thu', session('w25-thu', 25, '2027-02-11', { type: 'marathon-pace', plannedDistanceKm: 8 }))
+    store.sessions.set('w25-sun', session('w25-sun', 25, '2027-02-14', { type: 'long', plannedDistanceKm: 24 }))
+    store.sessions.set('w26-tue', session('w26-tue', 26, '2027-02-16', { plannedDistanceKm: 6 }))
+    await runPlanReshuffleMigration(TODAY)
+    expect(store.sessions.has('w25-sun')).toBe(false)
+    expect(runOn('2027-02-14')).toMatchObject({ type: 'race', plannedDistanceKm: 10, raceName: '10K race (Gate 1)' })
+    expect(runOn('2027-02-11')).toMatchObject({ type: 'easy', plannedDistanceKm: 5 })
+    expect(runOn('2027-02-13')).toMatchObject({ type: 'rest', plannedDistanceKm: 2 })
+    expect(runOn('2027-02-16')).toMatchObject({ type: 'easy', plannedDistanceKm: 5 })
+    expect(store.weeks.get(25)!.targetVolumeKm).toBe(25)
+  })
+
   it('does nothing on a fresh install already on the latest plan', async () => {
     store.settings.set('settings', { ...store.settings.get('settings')!, runPlanVersion: RUN_PLAN_VERSION })
     const snapshot = JSON.stringify([...store.sessions.values()])

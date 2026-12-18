@@ -21,17 +21,24 @@ const BASE: WeekSeed = {
 }
 
 describe('race-week shape', () => {
-  it('replaces the Sunday long run, turns quality into easy + strides, rests the day before', () => {
+  it('replaces the Sunday long run, tapers the last 3 days to short easy runs, rests the day before', () => {
     const shaped = applyRaceWeek(BASE, '2026-11-16', { date: '2026-11-22', distanceKm: 10, name: '10K race' })
     expect(shaped.sessions.map((s) => [s.dayOffset, s.type, s.distanceKm])).toEqual([
       [1, 'easy', 6],
-      [3, 'easy', 6],
+      [3, 'easy', 5],
       [5, 'rest', 2],
       [6, 'race', 10],
     ])
-    expect(shaped.sessions[1].description).toMatch(/strides/)
+    expect(shaped.sessions[1].description).toMatch(/taper/)
     expect(shaped.sessions[3]).toMatchObject({ raceName: '10K race' })
-    expect(shaped.targetVolumeKm).toBe(24)
+    expect(shaped.targetVolumeKm).toBe(23)
+  })
+
+  it('turns quality earlier in the week into easy + strides', () => {
+    const early: WeekSeed = { ...BASE, sessions: [{ dayOffset: 1, type: 'tempo', distanceKm: 7, description: 'Tempo' }, ...BASE.sessions.slice(2)] }
+    const shaped = applyRaceWeek(early, '2026-11-16', { date: '2026-11-22', distanceKm: 10, name: '10K race' })
+    expect(shaped.sessions[0]).toMatchObject({ dayOffset: 1, type: 'easy', distanceKm: 7 })
+    expect(shaped.sessions[0].description).toMatch(/strides/)
   })
 
   it('places a non-Sunday race on its own date and still drops the long run', () => {
@@ -143,5 +150,49 @@ describe('race results and fitness', () => {
     expect(after.checkpoints[0].status).toBe('below')
     expect(after.checkpoints[0].result?.durationSeconds).toBe(46 * 60)
     expect(after.fitness?.source.kind).toBe('race')
+  })
+})
+
+describe('the 14 February 10K (Gate 1 attempt) in the generated plan', () => {
+  const { sessions, weeks } = generatePlan()
+  const weekOf = (n: number) =>
+    sessions.filter((s) => s.week === n).sort((a, b) => (a.date < b.date ? -1 : 1)).map((s) => [s.date, s.type, s.plannedDistanceKm])
+
+  it('shapes week 25: no quality, short easy taper, rest the day before, race Sunday', () => {
+    expect(weekOf(25)).toEqual([
+      ['2027-02-09', 'easy', 8],
+      ['2027-02-11', 'easy', 5],
+      ['2027-02-13', 'rest', 2],
+      ['2027-02-14', 'race', 10],
+    ])
+  })
+
+  it('opens week 26 with easy recovery days, then resumes normal training in week 27', () => {
+    expect(weekOf(26)).toEqual([
+      ['2027-02-16', 'easy', 5],
+      ['2027-02-18', 'easy', 7],
+      ['2027-02-20', 'easy', 6],
+      ['2027-02-21', 'long', 16],
+    ])
+    expect(weekOf(27).map((s) => s[1])).toEqual(['easy', 'marathon-pace', 'easy', 'long'])
+  })
+
+  it('counts as the 10K gate, not as a checkpoint', () => {
+    const goal: Goal = { id: 'goal', targetTimeSeconds: DEFAULT_A_GOAL_SECONDS, aGoalSeconds: DEFAULT_A_GOAL_SECONDS, updatedAt: '' }
+    const race = sessions.find((s) => s.date === '2027-02-14')!
+    expect(race.type).toBe('race')
+    const run: Run = {
+      id: 'r-gate',
+      date: '2027-02-14',
+      distanceKm: 10,
+      durationSeconds: 44 * 60,
+      paceSecPerKm: 264,
+      type: 'race',
+      effort: 9,
+      linkedSessionId: race.id,
+    }
+    const state = computeGoalEngineState({ goal, runs: [run], sessions, weeks, today: '2027-02-15' })
+    expect(state.checkpoints.some((c) => c.date === '2027-02-14')).toBe(false)
+    expect(state.gateStatus.gates[0]).toMatchObject({ id: 'gate-10k', status: 'passed' })
   })
 })
